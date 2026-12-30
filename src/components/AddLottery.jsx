@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { browserLocalPersistence, onAuthStateChanged, setPersistence, signInWithEmailAndPassword, signOut } from 'firebase/auth'
 import { get, ref } from 'firebase/database'
 import { auth } from '../firebase/firebaseConfig.js'
 import { saveLotteryRows } from '../firebase/lotteryRepository.js'
+import { rebuildPublicStats } from '../firebase/publicStats.js'
 import ExcelImport from './ExcelImport.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 
@@ -38,6 +39,9 @@ export default function AddLottery({ database }) {
   const [number, setNumber] = useState('')
   const [message, setMessage] = useState(null)
   const [saving, setSaving] = useState(false)
+  const statsReadyRef = useRef(false)
+  const statsPromiseRef = useRef(null)
+  const [statsError, setStatsError] = useState(null)
 
   useEffect(() => onAuthStateChanged(auth, (nextUser) => {
     setUser(nextUser)
@@ -49,6 +53,31 @@ export default function AddLottery({ database }) {
   }), [t])
 
   const isAdmin = Boolean(user?.email && adminEmail && user.email.toLowerCase() === adminEmail)
+
+  function ensurePublicStats() {
+    if (statsReadyRef.current) return Promise.resolve()
+    if (!statsPromiseRef.current) {
+      statsPromiseRef.current = rebuildPublicStats(database)
+        .then(() => {
+          statsReadyRef.current = true
+          setStatsError(null)
+        })
+        .catch((error) => {
+          setStatsError(error)
+          throw error
+        })
+        .finally(() => { statsPromiseRef.current = null })
+    }
+    return statsPromiseRef.current
+  }
+
+  useEffect(() => {
+    if (!isAdmin) {
+      statsReadyRef.current = false
+      return
+    }
+    ensurePublicStats().catch(() => {})
+  }, [isAdmin, database])
 
   async function submitSignIn(event) {
     event.preventDefault()
@@ -78,6 +107,7 @@ export default function AddLottery({ database }) {
       throw error
     }
     await currentUser.getIdToken(true)
+    try { await ensurePublicStats() } catch { /* Preserve entry behavior if the summary rule has not been published yet. */ }
     let participantSnapshot
     try {
       participantSnapshot = await get(ref(database, 'participants'))
@@ -101,7 +131,9 @@ export default function AddLottery({ database }) {
     try {
       const result = await persistRows([{ name: cleanName, number: cleanNumber }])
       if (result.saved) {
-        setMessage({ type: 'success', key: 'addedEntry', params: { number: cleanNumber, name: cleanName } })
+        setMessage(result.countFailures?.length
+          ? { type: 'error', key: 'entrySavedStatsFailed', params: { number: cleanNumber, name: cleanName } }
+          : { type: 'success', key: 'addedEntry', params: { number: cleanNumber, name: cleanName } })
         setName('')
         setNumber('')
       } else if (result.duplicates?.[0]) {
@@ -144,6 +176,7 @@ export default function AddLottery({ database }) {
         ) : (
           <div className="mx-auto max-w-xl">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-gray-600">{t('sessionActive')} <span className="font-semibold text-black">{user.email}</span></p><button type="button" onClick={() => signOut(auth)} className="text-sm font-semibold text-red-700 hover:text-red-800">{t('logOut')}</button></div>
+            {statsError && <p role="alert" className="mb-3 rounded-xl bg-red-50 px-3.5 py-3 text-sm text-red-800">{t('publicStatsSyncError')}</p>}
             <form onSubmit={submitLottery} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]" noValidate>
               <label className="block"><span className="mb-1 block text-sm font-medium text-black">{t('participantName')}</span><input value={name} onChange={(event) => setName(event.target.value)} disabled={saving} className="w-full rounded-xl border border-gray-300 px-3 py-3 text-sm text-black outline-none focus:border-green-600 focus:ring-4 focus:ring-green-100 disabled:bg-gray-50" /></label>
               <label className="block"><span className="mb-1 block text-sm font-medium text-black">{t('lotteryNumber')}</span><input type="text" inputMode="numeric" value={number} onChange={(event) => setNumber(event.target.value)} disabled={saving} className="w-full rounded-xl border border-gray-300 px-3 py-3 text-sm text-black outline-none focus:border-green-600 focus:ring-4 focus:ring-green-100 disabled:bg-gray-50" /></label>

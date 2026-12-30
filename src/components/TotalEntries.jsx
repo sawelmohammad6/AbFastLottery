@@ -2,41 +2,36 @@ import { useEffect, useMemo, useState } from 'react'
 import { onValue, ref } from 'firebase/database'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 
-function summarizeEntries(records, language, missingName) {
-  const entries = Object.values(records || {})
-  const participants = new Map()
-  for (const entry of entries) {
-    const name = String(entry?.participantName || '').trim() || missingName
-    const key = name.toLocaleLowerCase()
-    const current = participants.get(key) || { name, total: 0 }
-    current.total += 1
-    participants.set(key, current)
-  }
-  return {
-    totalTickets: entries.length,
-    participants: [...participants.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, language)),
-  }
-}
-
 export default function TotalEntries({ database }) {
   const { language, t } = useLanguage()
-  const [records, setRecords] = useState(null)
-  const [error, setError] = useState(false)
+  const [stats, setStats] = useState(null)
+  const [error, setError] = useState(null)
   const [expanded, setExpanded] = useState(false)
 
   useEffect(() => onValue(
-    ref(database, 'lotteryNumbers'),
+    ref(database, 'publicStats'),
     (snapshot) => {
-      setRecords(snapshot.val() || {})
-      setError(false)
+      setStats(snapshot.val())
+      setError(null)
     },
-    () => {
-      setError(true)
-      setRecords(null)
+    (firebaseError) => {
+      console.error('[TotalEntries] Firebase read failed at /publicStats', {
+        code: firebaseError?.code || 'unknown',
+        message: firebaseError?.message || 'No message supplied by Firebase.',
+      })
+      setError({ code: firebaseError?.code || 'unknown', message: firebaseError?.message || '' })
+      setStats(null)
     },
   ), [database])
 
-  const summary = useMemo(() => records === null ? null : summarizeEntries(records, language, t('nameUnavailable')), [records, language, t])
+  const summary = useMemo(() => {
+    if (!stats || !Number.isFinite(stats.totalTickets) || !stats.participants) return null
+    const participants = Object.values(stats.participants).map((participant) => ({
+      name: String(participant?.name || t('nameUnavailable')),
+      total: Number.isFinite(participant?.totalTickets) ? participant.totalTickets : 0,
+    })).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, language))
+    return { totalTickets: stats.totalTickets, participants }
+  }, [stats, language, t])
 
   return <section className="rounded-2xl border border-green-200 bg-white shadow-sm">
     <button type="button" aria-expanded={expanded} aria-controls="total-entry-details" onClick={() => setExpanded((value) => !value)} className="flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left hover:bg-green-50/60 focus:outline-none focus:ring-4 focus:ring-green-100 sm:px-5">
@@ -50,7 +45,7 @@ export default function TotalEntries({ database }) {
       </span>
     </button>
     {expanded && <div id="total-entry-details" className="border-t border-gray-100 px-4 pb-4 pt-3 sm:px-5">
-      {error ? <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-3 text-sm text-red-800">{t('totalEntriesError')}</p> : !summary ? <p role="status" className="py-3 text-center text-sm text-gray-600">{t('loadingEntries')}</p> : <>
+      {error ? <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-3 text-sm text-red-800">{t('totalEntriesError', { path: '/publicStats', code: error.code, message: error.message })}</p> : !summary ? <p role="status" className="py-3 text-center text-sm text-gray-600">{t('totalEntriesPending')}</p> : <>
         <p className="mb-3 text-sm font-semibold text-black">{t('uniqueParticipantsCount', { count: summary.participants.length })}</p>
         {summary.participants.length ? <div className="overflow-hidden rounded-xl border border-gray-200">
           <table className="w-full table-fixed text-left text-sm">

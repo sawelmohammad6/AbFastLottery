@@ -27,7 +27,8 @@ const messages = {
     importFailed: 'Import failed. Check the Firebase connection and rules.', firebaseError: 'Firebase error', configTitle: 'Firebase needs configuration', configMessage: 'Set the VITE_FIREBASE_* values from .env.example in your deployment environment to enable lottery search.',
     developedBy: 'Developed by Sawel', mobile: 'Mobile', happyMascot: 'Happy cartoon saying Yes! Yes!', sadMascot: 'Sad cartoon',
     soundOn: 'Sound on', soundOff: 'Sound muted', muteSound: 'Mute sound effects', unmuteSound: 'Unmute sound effects', totalEntries: 'Total lottery tickets', countLoading: '…',
-    uniqueParticipantsCount: '{count} unique participants', ticketTotal: 'Tickets', loadingEntries: 'Loading ticket totals…', totalEntriesUnavailable: 'Count unavailable', totalEntriesError: 'Could not load the ticket totals. Check the Firebase read rules and connection.', noEntries: 'No lottery tickets have been added yet.',
+    uniqueParticipantsCount: '{count} unique participants', ticketTotal: 'Tickets', loadingEntries: 'Loading ticket totals…', totalEntriesPending: 'Waiting for the admin to sync existing tickets.', totalEntriesUnavailable: 'Count unavailable', totalEntriesError: 'Firebase read failed at {path} ({code}): {message}', noEntries: 'No lottery tickets have been added yet.',
+    publicStatsSyncError: 'Could not sync the participant summary. Check the admin-only publicStats write rule.', entrySavedStatsFailed: 'Added {number} for {name}, but participant totals could not sync.', countSyncWarning: 'Some imported tickets were saved, but the public participant totals need syncing.',
   },
   bn: {
     quickLookup: 'দ্রুত টিকিট খুঁজুন', subtitle: 'আপনার লটারির নম্বর খুঁজুন মুহূর্তেই', language: 'ভাষা',
@@ -55,7 +56,8 @@ const messages = {
     importFailed: 'ইমপোর্ট ব্যর্থ। Firebase সংযোগ ও নিয়ম পরীক্ষা করুন।', firebaseError: 'Firebase ত্রুটি', configTitle: 'Firebase কনফিগারেশন প্রয়োজন', configMessage: 'লটারি অনুসন্ধান চালু করতে ডেপ্লয়মেন্ট পরিবেশে .env.example থেকে VITE_FIREBASE_* মানগুলো সেট করুন।',
     developedBy: 'ডেভেলপ করেছেন সাওয়েল', mobile: 'মোবাইল', happyMascot: 'হ্যাপি কার্টুন, বলছে Yes! Yes!', sadMascot: 'মন খারাপ কার্টুন',
     soundOn: 'সাউন্ড চালু', soundOff: 'সাউন্ড বন্ধ', muteSound: 'সাউন্ড ইফেক্ট বন্ধ করুন', unmuteSound: 'সাউন্ড ইফেক্ট চালু করুন', totalEntries: 'মোট লটারি টিকিট', countLoading: '…',
-    uniqueParticipantsCount: 'মোট {count} জন অংশগ্রহণকারী', ticketTotal: 'টিকিট', loadingEntries: 'টিকিটের হিসাব লোড হচ্ছে…', totalEntriesUnavailable: 'হিসাব পাওয়া যাচ্ছে না', totalEntriesError: 'টিকিটের হিসাব লোড করা যায়নি। Firebase read rules ও সংযোগ পরীক্ষা করুন।', noEntries: 'এখনও কোনো লটারি টিকিট যোগ করা হয়নি।',
+    uniqueParticipantsCount: 'মোট {count} জন অংশগ্রহণকারী', ticketTotal: 'টিকিট', loadingEntries: 'টিকিটের হিসাব লোড হচ্ছে…', totalEntriesPending: 'আগের টিকিটের হিসাব অ্যাডমিন সিঙ্ক করার অপেক্ষায়।', totalEntriesUnavailable: 'হিসাব পাওয়া যাচ্ছে না', totalEntriesError: 'Firebase read ব্যর্থ হয়েছে {path} পথে ({code}): {message}', noEntries: 'এখনও কোনো লটারি টিকিট যোগ করা হয়নি।',
+    publicStatsSyncError: 'অংশগ্রহণকারীদের সারাংশ সিঙ্ক করা যায়নি। অ্যাডমিন-শুধু publicStats write rule পরীক্ষা করুন।', entrySavedStatsFailed: '{name}-এর জন্য {number} যোগ হয়েছে, কিন্তু অংশগ্রহণকারীদের হিসাব সিঙ্ক হয়নি।', countSyncWarning: 'কিছু টিকিট সেভ হয়েছে, কিন্তু অংশগ্রহণকারীদের মোট হিসাব সিঙ্ক করা প্রয়োজন।',
   },
 }
 

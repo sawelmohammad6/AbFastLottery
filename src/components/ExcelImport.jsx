@@ -95,6 +95,7 @@ export default function ExcelImport({ onImport, disabled }) {
         importedRows: (result.savedRows || []).map((item) => ({ ...item, reasonKey: 'importedSuccessfully' })),
         skippedRows,
         failedRows,
+        countFailures: result.countFailures || [],
       })
       setPreview(null)
     } catch (importError) {
@@ -147,6 +148,7 @@ export default function ExcelImport({ onImport, disabled }) {
           {summary.skippedRows.length > 0 && <ImportRowsList title={t('skippedRows')} items={summary.skippedRows} t={t} />}
           {summary.failedRows.length > 0 && <ImportRowsList title={t('failedRows')} items={summary.failedRows} t={t} />}
         </div>
+        {summary.countFailures.length > 0 && <p role="alert" className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">{t('countSyncWarning')}</p>}
         {(summary.skippedRows.length > 0 || summary.failedRows.length > 0) && <button type="button" onClick={downloadRejectedRows} className="mt-4 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-800 hover:bg-red-50">{t('downloadRejected')}</button>}
       </div>}
     </div>

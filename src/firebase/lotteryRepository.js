@@ -1,4 +1,5 @@
 import { push, ref, runTransaction, set } from 'firebase/database'
+import { addTicketToPublicStats } from './publicStats.js'
 
 function normalizedName(name) {
   return name.trim().toLocaleLowerCase()
@@ -92,6 +93,12 @@ export async function saveLotteryRows(database, participantRecords, rows, curren
       result.savedNumbers.push(number)
       result.savedRows.push({ ...row, name, number, reason: 'Imported successfully.' })
       knownNumbers.add(number)
+      try {
+        const statsTransaction = await addTicketToPublicStats(database, name)
+        if (!statsTransaction.committed) throw Object.assign(new Error('Public participant totals are not initialized.'), { code: 'stats/not-initialized' })
+      } catch (error) {
+        result.countFailures = [...(result.countFailures || []), errorInfo(error, 'publicStats')]
+      }
     } catch (error) {
       result.failed.push({ ...row, name, number, ...errorInfo(error, `lotteryNumbers/${number}`) })
     }
