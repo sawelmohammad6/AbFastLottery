@@ -33,7 +33,7 @@ export async function saveLotteryRows(database, participantRecords, rows, curren
   const createdParticipants = new Map()
   const persistedParticipants = new Set(Object.keys(participantRecords))
   const knownNumbers = new Set(currentNumbers)
-  const result = { saved: 0, savedNumbers: [], duplicates: [], failed: [] }
+  const result = { saved: 0, savedNumbers: [], savedRows: [], duplicates: [], failed: [] }
 
   for (const row of rows) {
     const name = String(row.name ?? '').trim()
@@ -47,7 +47,7 @@ export async function saveLotteryRows(database, participantRecords, rows, curren
       continue
     }
     if (knownNumbers.has(number)) {
-      result.duplicates.push({ ...row, reason: `Lottery number ${number} already exists.` })
+      result.duplicates.push({ ...row, name, number, reason: `Lottery number ${number} already exists in Firebase.` })
       continue
     }
     const participant = getOrCreateParticipant(database, name, participantRecords, participantByName, createdParticipants)
@@ -61,9 +61,13 @@ export async function saveLotteryRows(database, participantRecords, rows, curren
       }
     }
     const numberRef = ref(database, `lotteryNumbers/${number}`)
+    let existingRecord = null
     try {
       const transaction = await runTransaction(numberRef, (current) => {
-        if (current !== null) return
+        if (current !== null) {
+          existingRecord = current
+          return
+        }
         return {
           participantId: participant.id,
           participantName: participant.name,
@@ -73,15 +77,23 @@ export async function saveLotteryRows(database, participantRecords, rows, curren
       }, { applyLocally: false })
 
       if (!transaction.committed) {
-        result.duplicates.push({ ...row, reason: `Lottery number ${number} already exists.` })
+        const existingOwnerName = String(existingRecord?.participantName || '').trim()
+        result.duplicates.push({
+          ...row,
+          name,
+          number,
+          existingOwnerName,
+          reason: `Lottery number ${number} already exists in Firebase${existingOwnerName ? ` for ${existingOwnerName}` : ''}.`,
+        })
         knownNumbers.add(number)
         continue
       }
       result.saved += 1
       result.savedNumbers.push(number)
+      result.savedRows.push({ ...row, name, number, reason: 'Imported successfully.' })
       knownNumbers.add(number)
     } catch (error) {
-      result.failed.push({ ...row, ...errorInfo(error, `lotteryNumbers/${number}`) })
+      result.failed.push({ ...row, name, number, ...errorInfo(error, `lotteryNumbers/${number}`) })
     }
   }
 
