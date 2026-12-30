@@ -47,9 +47,9 @@ export default function TotalEntries({ database }) {
     {expanded && <div id="total-entry-details" className="border-t border-gray-100 px-4 pb-4 pt-3 sm:px-5">
       {error ? <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-3 text-sm text-red-800">{t('totalEntriesError', { path: '/publicStats', code: error.code, message: error.message })}</p> : !summary ? <p role="status" className="py-3 text-center text-sm text-gray-600">{t('totalEntriesPending')}</p> : <>
         <p className="mb-3 text-sm font-semibold text-black">{t('uniqueParticipantsCount', { count: summary.participants.length })}</p>
-        {summary.participants.length ? <div className="overflow-hidden rounded-xl border border-gray-200">
+        {summary.participants.length ? <div className="subtle-scrollbar max-h-[260px] overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl border border-gray-200 sm:max-h-[500px]">
           <table className="w-full table-fixed text-left text-sm">
-            <thead className="bg-green-50 text-xs font-bold uppercase tracking-wide text-green-900"><tr><th className="w-[68%] px-3 py-3 sm:px-4">{t('participantName')}</th><th className="px-3 py-3 text-right sm:px-4">{t('ticketTotal')}</th></tr></thead>
+            <thead className="sticky top-0 z-10 bg-green-50 text-xs font-bold uppercase tracking-wide text-green-900"><tr><th className="w-[68%] px-3 py-3 sm:px-4">{t('participantName')}</th><th className="px-3 py-3 text-right sm:px-4">{t('ticketTotal')}</th></tr></thead>
             <tbody>{summary.participants.map((participant, index) => <tr key={`${participant.name}-${index}`} className="border-t border-gray-100 even:bg-gray-50/70"><td className="break-words px-3 py-3 text-black sm:px-4">{participant.name}</td><td className="px-3 py-3 text-right font-bold tabular-nums text-green-800 sm:px-4">{participant.total}</td></tr>)}</tbody>
           </table>
         </div> : <p className="rounded-xl bg-gray-50 px-3.5 py-3 text-sm text-gray-600">{t('noEntries')}</p>}
