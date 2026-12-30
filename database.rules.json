@@ -1,0 +1,19 @@
+{
+  "rules": {
+    "participants": {
+      ".read": "auth != null && auth.token.email == 'msawel98@gmail.com'",
+      "$participantId": {
+        ".write": "auth != null && auth.token.email == 'msawel98@gmail.com' && !data.exists()",
+        ".validate": "newData.hasChildren(['name', 'createdAt']) && newData.child('name').isString() && newData.child('createdAt').isNumber()"
+      }
+    },
+    "lotteryNumbers": {
+      ".read": "auth != null && auth.token.email == 'msawel98@gmail.com'",
+      "$lotteryNumber": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email == 'msawel98@gmail.com' && !data.exists()",
+        ".validate": "newData.hasChildren(['participantId', 'participantName', 'lotteryNumber', 'createdAt']) && newData.child('participantId').isString() && newData.child('participantName').isString() && newData.child('lotteryNumber').isString() && newData.child('lotteryNumber').val() == $lotteryNumber && newData.child('createdAt').isNumber()"
+      }
+    }
+  }
+}
