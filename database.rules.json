@@ -8,7 +8,7 @@
       }
     },
     "lotteryNumbers": {
-      ".read": "auth != null && auth.token.email == 'msawel98@gmail.com'",
+      ".read": true,
       "$lotteryNumber": {
         ".read": true,
         ".write": "auth != null && auth.token.email == 'msawel98@gmail.com' && !data.exists()",

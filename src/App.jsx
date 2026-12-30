@@ -1,19 +1,23 @@
 import Header from './components/Header.jsx'
 import LotteryNumberSearch from './components/LotteryNumberSearch.jsx'
 import AddLottery from './components/AddLottery.jsx'
+import TotalEntries from './components/TotalEntries.jsx'
+import WelcomePopup from './components/WelcomePopup.jsx'
 import { database, firebaseConfigured } from './firebase/firebaseConfig.js'
 import { useLanguage } from './i18n/LanguageContext.jsx'
 
 export default function App() {
   const { t } = useLanguage()
   return (
-    <main className="min-h-screen bg-white text-black">
+    <main className="mobile-soft-green min-h-screen bg-white text-black">
+      <WelcomePopup />
       <Header />
       <div className="mx-auto max-w-6xl px-4 py-7 sm:px-8 sm:py-9 lg:px-10">
         {!firebaseConfigured ? (
           <StatusCard title={t('configTitle')} message={t('configMessage')} />
         ) : (
           <div className="space-y-6">
+            <TotalEntries database={database} />
             <LotteryNumberSearch database={database} />
             <AddLottery database={database} />
           </div>

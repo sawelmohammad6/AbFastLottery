@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { get, ref } from 'firebase/database'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
+import LotteryMascot from './LotteryMascot.jsx'
 
 const SEARCH_TIMEOUT_MS = 12000
 
@@ -16,13 +17,26 @@ function getErrorKey(error) {
 }
 
 export default function LotteryNumberSearch({ database }) {
-  const { t } = useLanguage()
+  const { t, soundEnabled } = useLanguage()
   const inputRef = useRef(null)
+  const searchIdRef = useRef(0)
+  const playedSoundRef = useRef(null)
   const [number, setNumber] = useState('')
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => { inputRef.current?.focus() }, [])
+
+  useEffect(() => {
+    if (!soundEnabled || !['found', 'not-found'].includes(result?.status)) return undefined
+    const playbackKey = `${result.searchId}:${result.status}`
+    if (playedSoundRef.current === playbackKey) return undefined
+    playedSoundRef.current = playbackKey
+    const audio = new Audio(result.status === 'found' ? '/sounds/lottery-found.wav' : '/sounds/lottery-not-found.wav')
+    audio.volume = result.status === 'found' ? 0.52 : 0.3
+    audio.play().catch(() => {})
+    return () => { audio.pause(); audio.currentTime = 0 }
+  }, [result, soundEnabled])
 
   async function searchNumber(event) {
     event.preventDefault()
@@ -34,7 +48,8 @@ export default function LotteryNumberSearch({ database }) {
     }
 
     setLoading(true)
-    setResult({ status: 'loading', number: exactNumber })
+    const searchId = ++searchIdRef.current
+    setResult({ status: 'loading', number: exactNumber, searchId })
     let timeoutId
     try {
       const snapshot = await Promise.race([
@@ -49,9 +64,9 @@ export default function LotteryNumberSearch({ database }) {
       ])
       if (snapshot.exists()) {
         const record = snapshot.val()
-        if (String(record.lotteryNumber ?? exactNumber) === exactNumber) setResult({ status: 'found', number: exactNumber, name: record.participantName || t('nameUnavailable') })
-        else setResult({ status: 'not-found', number: exactNumber })
-      } else setResult({ status: 'not-found', number: exactNumber })
+        if (String(record.lotteryNumber ?? exactNumber) === exactNumber) setResult({ status: 'found', number: exactNumber, name: record.participantName || t('nameUnavailable'), searchId })
+        else setResult({ status: 'not-found', number: exactNumber, searchId })
+      } else setResult({ status: 'not-found', number: exactNumber, searchId })
     } catch (error) {
       setResult({ status: 'error', errorKey: getErrorKey(error), errorCode: error?.code || 'unknown' })
     } finally {
@@ -97,9 +112,10 @@ function SearchResult({ result, t }) {
       <div className="mx-auto flex max-w-3xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div><p className="text-sm font-extrabold tracking-[0.14em] text-green-800">{t('matchFound')}</p><p className="mt-1 text-2xl font-bold tracking-tight text-black sm:text-3xl">{result.name}</p></div>
         <div className="rounded-2xl border border-green-200 bg-white px-5 py-3 text-center shadow-sm"><p className="text-xs font-semibold uppercase tracking-wide text-gray-600">{t('lotteryNumber')}</p><p className="mt-1 text-3xl font-extrabold tabular-nums tracking-wider text-green-700">{result.number}</p></div>
+        <LotteryMascot mood="happy" label={t('happyMascot')} />
       </div>
     </div>
   )
-  if (result.status === 'not-found') return <div role="status" aria-live="polite" className="border-t border-red-200 bg-red-50 px-5 py-5 sm:px-8"><p className="text-sm font-extrabold tracking-[0.12em] text-red-700">{t('notFound')}</p><p className="mt-1 text-sm text-black">{t('noMatchHelp')}</p></div>
+  if (result.status === 'not-found') return <div role="status" aria-live="polite" className="border-t border-red-200 bg-red-50 px-5 py-5 sm:px-8"><div className="mx-auto flex max-w-3xl items-center justify-between gap-4"><div><p className="text-sm font-extrabold tracking-[0.12em] text-red-700">{t('notFound')}</p><p className="mt-1 text-sm text-black">{t('noMatchHelp')}</p></div><LotteryMascot mood="sad" label={t('sadMascot')} /></div></div>
   return <div role="alert" className="border-t border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800">{t(result.errorKey || 'searchFailed', { code: result.errorCode || 'unknown' })}</div>
 }

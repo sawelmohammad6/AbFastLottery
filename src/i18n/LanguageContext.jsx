@@ -25,7 +25,9 @@ const messages = {
     nameLabel: 'Name:', numberLabel: 'Lottery Number:', existingOwner: 'Existing owner:', reason: 'Reason:', missingValue: '(missing)', importedSuccessfully: 'Imported successfully.',
     downloadRejected: 'Download Skipped / Failed Records (.xlsx)', duplicateInFirebase: 'Duplicate number already exists in Firebase.',
     importFailed: 'Import failed. Check the Firebase connection and rules.', firebaseError: 'Firebase error', configTitle: 'Firebase needs configuration', configMessage: 'Set the VITE_FIREBASE_* values from .env.example in your deployment environment to enable lottery search.',
-    developedBy: 'Developed by Sawel', mobile: 'Mobile',
+    developedBy: 'Developed by Sawel', mobile: 'Mobile', happyMascot: 'Happy cartoon saying Yes! Yes!', sadMascot: 'Sad cartoon',
+    soundOn: 'Sound on', soundOff: 'Sound muted', muteSound: 'Mute sound effects', unmuteSound: 'Unmute sound effects', totalEntries: 'Total lottery tickets', countLoading: '…',
+    uniqueParticipantsCount: '{count} unique participants', ticketTotal: 'Tickets', loadingEntries: 'Loading ticket totals…', totalEntriesUnavailable: 'Count unavailable', totalEntriesError: 'Could not load the ticket totals. Check the Firebase read rules and connection.', noEntries: 'No lottery tickets have been added yet.',
   },
   bn: {
     quickLookup: 'দ্রুত টিকিট খুঁজুন', subtitle: 'আপনার লটারির নম্বর খুঁজুন মুহূর্তেই', language: 'ভাষা',
@@ -51,7 +53,9 @@ const messages = {
     nameLabel: 'নাম:', numberLabel: 'লটারি নম্বর:', existingOwner: 'বর্তমান মালিক:', reason: 'কারণ:', missingValue: '(নেই)', importedSuccessfully: 'সফলভাবে ইমপোর্ট হয়েছে।',
     downloadRejected: 'বাদ/ব্যর্থ সারি ডাউনলোড করুন (.xlsx)', duplicateInFirebase: 'এই নম্বরটি Firebase-এ আগে থেকেই আছে।',
     importFailed: 'ইমপোর্ট ব্যর্থ। Firebase সংযোগ ও নিয়ম পরীক্ষা করুন।', firebaseError: 'Firebase ত্রুটি', configTitle: 'Firebase কনফিগারেশন প্রয়োজন', configMessage: 'লটারি অনুসন্ধান চালু করতে ডেপ্লয়মেন্ট পরিবেশে .env.example থেকে VITE_FIREBASE_* মানগুলো সেট করুন।',
-    developedBy: 'ডেভেলপ করেছেন সাওয়েল', mobile: 'মোবাইল',
+    developedBy: 'ডেভেলপ করেছেন সাওয়েল', mobile: 'মোবাইল', happyMascot: 'হ্যাপি কার্টুন, বলছে Yes! Yes!', sadMascot: 'মন খারাপ কার্টুন',
+    soundOn: 'সাউন্ড চালু', soundOff: 'সাউন্ড বন্ধ', muteSound: 'সাউন্ড ইফেক্ট বন্ধ করুন', unmuteSound: 'সাউন্ড ইফেক্ট চালু করুন', totalEntries: 'মোট লটারি টিকিট', countLoading: '…',
+    uniqueParticipantsCount: 'মোট {count} জন অংশগ্রহণকারী', ticketTotal: 'টিকিট', loadingEntries: 'টিকিটের হিসাব লোড হচ্ছে…', totalEntriesUnavailable: 'হিসাব পাওয়া যাচ্ছে না', totalEntriesError: 'টিকিটের হিসাব লোড করা যায়নি। Firebase read rules ও সংযোগ পরীক্ষা করুন।', noEntries: 'এখনও কোনো লটারি টিকিট যোগ করা হয়নি।',
   },
 }
 
@@ -65,15 +69,24 @@ export function LanguageProvider({ children }) {
       return 'en'
     }
   })
+  const [soundEnabled, setSoundEnabled] = useState(() => {
+    try { return localStorage.getItem('ab-lottery-sound-muted') !== 'true' } catch { return true }
+  })
 
   useEffect(() => {
     document.documentElement.lang = language
     try { localStorage.setItem('ab-lottery-language', language) } catch { /* preference is optional */ }
   }, [language])
 
+  useEffect(() => {
+    try { localStorage.setItem('ab-lottery-sound-muted', soundEnabled ? 'false' : 'true') } catch { /* preference is optional */ }
+  }, [soundEnabled])
+
   const value = useMemo(() => ({
     language,
     setLanguage,
+    soundEnabled,
+    setSoundEnabled,
     t: (key, params = {}) => {
       let message = messages[language][key] || messages.en[key] || key
       for (const [name, replacement] of Object.entries(params)) message = message.replaceAll(`{${name}}`, String(replacement ?? ''))
